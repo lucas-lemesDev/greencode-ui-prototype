@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greencode Web UI — Protótipo Interativo (AV3)</title>
+  <style>
+    :root {
+      --bg-canvas: #fafafa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f4f4f5;
+      --bg-sidebar: #f8f9fa;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text-primary: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+      --info: #2563eb;
+      --info-soft: #eff6ff;
+      --info-border: #bfdbfe;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --violet-border: #ddd6fe;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --shadow-popover: 0 4px 16px -2px rgba(9,9,11,0.08), 0 1px 3px rgba(9,9,11,0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+    .hidden { display: none !important; }
+
+    /* Buttons & Inputs */
+    button, input, select, textarea { font-family: inherit; font-size: 13px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 34px; padding: 0 12px; border-radius: var(--radius-sm);
+      font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-primary); }
+    .btn-sm { height: 28px; padding: 0 9px; font-size: 12px; }
+
+    .input, .select, .textarea {
+      width: 100%; height: 36px; padding: 0 10px;
+      background: var(--bg-surface); color: var(--text-primary);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .textarea { height: auto; min-height: 76px; padding: 8px 10px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(5,150,105,0.14);
+    }
+    label.field-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px; }
+
+    /* Cards & Badges */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .card-pad { padding: 18px 20px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge-emerald { background: var(--accent-soft); color: var(--accent-hover); border-color: var(--accent-border); }
+    .badge-info { background: var(--info-soft); color: #1d4ed8; border-color: var(--info-border); }
+    .badge-warning { background: var(--warning-soft); color: #b45309; border-color: var(--warning-border); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+    .badge-violet { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-border); }
+    .badge-dark { background: #18181b; color: #fff; border-color: #18181b; }
+
+    /* Layout */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 244px; flex-shrink: 0; background: var(--bg-sidebar);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 14px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 7px; background: var(--accent);
+      color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px;
+    }
+    .nav-group-label {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .04em; padding: 12px 10px 4px;
+    }
+    .nav-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: var(--radius-sm); border: none; background: transparent;
+      color: var(--text-secondary); cursor: pointer; text-align: left; font-weight: 500;
+      margin-bottom: 2px; transition: background .12s, color .12s;
+    }
+    .nav-item:hover { background: #eceef1; color: var(--text-primary); }
+    .nav-item.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,.05); border: 1px solid var(--border); }
+
+    .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      height: 54px; background: var(--bg-surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px; gap: 12px;
+    }
+    .content { padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+    .page-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .page-subtitle { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+
+    /* Grids & Tables */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .kpi-value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; }
+    .kpi-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; font-size: 11.5px; font-weight: 500; color: var(--text-secondary);
+      padding: 10px 14px; border-bottom: 1px solid var(--border); background: #fcfcfd;
+      white-space: nowrap;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fafafa; }
+
+    /* Login */
+    .login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-card { width: 100%; max-width: 410px; padding: 28px; box-shadow: var(--shadow-popover); }
+
+    /* Stepper */
+    .stepper { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
+    .step-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface);
+      font-size: 12px; color: var(--text-muted);
+    }
+    .step-pill.done { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-hover); }
+    .step-pill.current { background: var(--info-soft); border-color: var(--info-border); color: #1d4ed8; font-weight: 600; }
+
+    /* Alerts & Modals */
+    .alert {
+      padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border);
+      font-size: 12.5px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .alert-danger { background: var(--danger-soft); border-color: var(--danger-border); color: #991b1b; }
+    .alert-warning { background: var(--warning-soft); border-color: var(--warning-border); color: #92400e; }
+    .alert-info { background: var(--info-soft); border-color: var(--info-border); color: #1e40af; }
+    .alert-emerald { background: var(--accent-soft); border-color: var(--accent-border); color: #065f46; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(9,9,11,0.42);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-box {
+      width: 100%; max-width: 500px; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-popover);
+      overflow: hidden;
+    }
+    .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; max-height: 72vh; overflow-y: auto; }
+    .modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); background: #fcfcfd; display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 80;
+      background: #18181b; color: #fff; padding: 10px 14px; border-radius: 8px;
+      font-size: 12.5px; box-shadow: var(--shadow-popover); max-width: 360px;
+    }
+    .tabs { display: inline-flex; gap: 4px; background: var(--bg-subtle); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .tab-btn {
+      border: none; background: transparent; padding: 6px 12px; border-radius: 6px;
+      cursor: pointer; font-weight: 500; color: var(--text-secondary);
+    }
+    .tab-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+
+    .barcode-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 7px;
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 5px;
+      font-family: var(--font-mono); font-size: 11.5px; cursor: pointer;
+    }
+    .barcode-chip:hover { border-color: var(--border-strong); background: #eceef1; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== VIEW: LOGIN ==================== -->
+  <section id="view-login" class="login-screen">
+    <div class="card login-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="brand-mark">G</div>
+          <div>
+            <div style="font-weight:600; font-size:15px;">Greencode Platform</div>
+            <div style="font-size:11.5px; color:var(--text-muted);">Logística Reversa &amp; Analytics AV3</div>
+          </div>
+        </div>
+        <span class="badge badge-emerald"><span class="dot"></span>API OK</span>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label class="field-label">Usuário</label>
+        <input id="login-user" class="input" value="admin" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field-label">Senha</label>
+        <input id="login-pass" type="password" class="input" value="Greencode#Dev2026" />
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">
+          Simular login rápido por papel RBAC (protótipo):
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="loginAs('ADMINISTRADOR')">ADMINISTRADOR</button>
+          <button class="btn btn-secondary btn-sm" onclick="loginAs('OPERADOR_CADASTRO')">OPERADOR_CADASTRO</button>
+          <button class="btn btn-secondary btn-sm" onclick="loginAs('GESTOR_ALMOXARIFADO')">GESTOR_ALMOXARIFADO</button>
+          <button class="btn btn-secondary btn-sm" onclick="loginAs('AUDITOR')">AUDITOR</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;" onclick="loginAs('ADMINISTRADOR')">
+        Entrar no Backoffice (JWT)
+      </button>
+
+      <div style="border-top:1px solid var(--border); margin:18px 0 14px; padding-top:14px; text-align:center;">
+        <div style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">
+          Parceiro B2B ou consulta externa?
+        </div>
+        <button class="btn btn-secondary" style="width:100%;" onclick="openB2BMode()">
+          Acessar Portal B2B (x-api-key) →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: INTERNAL SHELL ==================== -->
+  <section id="view-internal" class="app-shell hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-mark">G</div>
+          <div>
+            <div style="font-weight:600; font-size:14px;">Greencode</div>
+            <div style="font-size:11px; color:var(--text-muted);">Backoffice AV3</div>
+          </div>
+        </div>
+
+        <div style="padding:0 8px 10px;">
+          <span id="sidebar-role-badge" class="badge badge-dark">ADMINISTRADOR</span>
+        </div>
+
+        <div class="nav-group-label">Operação</div>
+        <button class="nav-item" data-route="dashboard" onclick="goInternal('dashboard')">Visão Geral</button>
+        <button class="nav-item" data-route="organizacoes" onclick="goInternal('organizacoes')">Organizações &amp; Contratos</button>
+        <button class="nav-item" data-route="lotes" onclick="goInternal('lotes')">Lotes</button>
+        <button class="nav-item" data-route="equipamentos" onclick="goInternal('equipamentos')">Equipamentos</button>
+
+        <div class="nav-group-label">Inteligência &amp; Admin</div>
+        <button class="nav-item" data-route="analytics" onclick="goInternal('analytics')">Analytics (SDD)</button>
+        <button class="nav-item" data-route="usuarios" onclick="goInternal('usuarios')">Usuários</button>
+        <button class="nav-item" data-route="api-keys" onclick="goInternal('api-keys')">Chaves de API (B2B)</button>
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:10px;">
+        <button class="nav-item" onclick="openB2BMode()">
+          <span>Portal B2B</span><span style="font-size:11px;">↗</span>
+        </button>
+        <button class="nav-item" data-route="perfil" onclick="goInternal('perfil')">
+          <span id="sidebar-username">admin</span><span style="font-size:11px; color:var(--text-muted);">Senha</span>
+        </button>
+        <button class="nav-item" style="color:var(--danger);" onclick="logout()">Sair (Revogar JWT)</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="breadcrumb" style="font-weight:500; color:var(--text-secondary);">Visão Geral</span>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input id="quick-barcode" class="input mono" style="width:220px; height:32px;"
+                 placeholder="Rastrear GC-... (Enter)" onkeydown="if(event.key==='Enter') quickTrack()" />
+          <select id="role-switcher" class="select" style="width:190px; height:32px;" onchange="switchRoleDemo(this.value)">
+            <option value="ADMINISTRADOR">Papel: ADMINISTRADOR</option>
+            <option value="OPERADOR_CADASTRO">Papel: OPERADOR_CADASTRO</option>
+            <option value="GESTOR_ALMOXARIFADO">Papel: GESTOR_ALMOXARIFADO</option>
+            <option value="AUDITOR">Papel: AUDITOR</option>
+          </select>
+        </div>
+      </header>
+
+      <main id="internal-content" class="content"></main>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: B2B PORTAL ==================== -->
+  <section id="view-b2b" class="hidden" style="min-height:100vh;">
+    <header class="topbar" style="padding:0 28px; height:60px;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="brand-mark">G</div>
+        <div>
+          <div style="font-weight:600; font-size:14px;">Greencode — Portal B2B &amp; Sandbox</div>
+          <div style="font-size:11px; color:var(--text-muted);">Rotas Públicas <span class="mono">/api/v1/public/*</span> via <span class="mono">x-api-key</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <input id="b2b-key-input" class="input mono" style="width:270px; height:34px;" value="gc_live_9f2a88c1d4b0e73f12a09c44b2e190aa" />
+        <button class="btn btn-primary btn-sm" onclick="connectB2BKey()">Conectar Chave</button>
+        <button class="btn btn-secondary btn-sm" onclick="returnFromB2B()">← Voltar</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="alert alert-emerald" style="margin-bottom:18px; align-items:center;">
+        <div>
+          <strong>Parceiro conectado:</strong> <span id="b2b-partner-label">EcoTech Reciclagem S/A</span>
+          <span style="margin-left:8px;" class="badge badge-emerald">read:traceability</span>
+          <span class="badge badge-emerald">read:analytics</span>
+          <span class="badge badge-emerald">read:reports</span>
+        </div>
+        <span class="mono" style="color:var(--accent-hover);">Rate limit: 100 req/min</span>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-b2b-trace" onclick="setB2BTab('trace')">Rastreabilidade</button>
+          <button class="tab-btn" id="tab-b2b-analytics" onclick="setB2BTab('analytics')">Analytics &amp; RUL (OLS)</button>
+          <button class="tab-btn" id="tab-b2b-reports" onclick="setB2BTab('reports')">Relatórios BullMQ</button>
+        </div>
+      </div>
+
+      <div id="b2b-content"></div>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div id="modal-root" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // ======== DADOS MOCKADOS FIÉIS AOS SCHEMAS DO GREENCODE AV3 ========
+    const ESTADO_HIERARQUIA = {
+      NOVO: 6, BOM_ESTADO: 5, USADO_LEVE: 4, USADO_MODERADO: 3,
+      DANIFICADO_LEVE: 2, DANIFICADO_GRAVE: 1, INSERVIVEL: 0
+    };
+    const ESTADO_SAUDE = {
+      NOVO: 100, BOM_ESTADO: 85, USADO_LEVE: 70, USADO_MODERADO: 50,
+      DANIFICADO_LEVE: 30, DANIFICADO_GRAVE: 15, INSERVIVEL: 0
+    };
+    const LOTE_TRANSICOES = {
+      RECEBIDO: 'EM_TRIAGEM',
+      EM_TRIAGEM: 'TRIAGEM_CONCLUIDA',
+      TRIAGEM_CONCLUIDA: 'ENCAMINHADO',
+      ENCAMINHADO: 'FINALIZADO',
+      FINALIZADO: null
+    };
+
+    const state = {
+      loggedIn: false,
+      papel: 'ADMINISTRADOR',
+      usuario: 'admin',
+      internalRoute: 'dashboard',
+      selectedLoteId: null,
+      b2bTab: 'trace',
+      b2bKey: 'gc_live_9f2a88c1d4b0e73f12a09c44b2e190aa',
+      simulateRulError: false,
+      orgs: [
+        {
+          id: 'org-1', razaoSocial: 'TechCorp Soluções Ltda', cnpj: '12345678000195',
+          email: 'logistica@techcorp.com.br', telefone: '(11) 3344-5566', ativo: true,
+          contratoVigente: { valorMensal: 4800, dataVencimento: '2027-06-30', renovacaoAutomatica: true, clausulas: ['Coleta mensal certificada', 'Descaracterização de mídias'] }
+        },
+        {
+          id: 'org-2', razaoSocial: 'Banco Horizonte S/A', cnpj: '98765432000110',
+          email: 'ti.descarte@horizonte.com.br', telefone: '(11) 4002-8922', ativo: true,
+          contratoVigente: null
+        }
+      ],
+      lotes: [
+        {
+          id: '9f1a22c0-0001', organizacaoId: 'org-1', orgNome: 'TechCorp Soluções Ltda',
+          notaFiscal: 'NF-2026-0841', transportadora: 'VerdeLog Express',
+          dataEntrada: '2026-11-24T10:15:00Z', statusProcessamento: 'EM_TRIAGEM', version: 2
+        },
+        {
+          id: '4b8c10d2-0002', organizacaoId: 'org-2', orgNome: 'Banco Horizonte S/A',
+          notaFiscal: 'NF-2026-0859', transportadora: 'TransEco Cargas',
+          dataEntrada: '2026-11-27T14:30:00Z', statusProcessamento: 'RECEBIDO', version: 1
+        }
+      ],
+      equipamentos: [
+        {
+          id: 'eq-1', loteId: '9f1a22c0-0001', codigoBarrasInterno: 'GC-9f1a-NOT-001',
+          tipo: 'NOTEBOOK', marca: 'Dell', modelo: 'Latitude 5420', anoFabricacao: 2021,
+          estadoFisico: 'BOM_ESTADO', pesoQuilogramas: 1.48, statusRastreamento: 'EM_TRIAGEM', version: 3,
+          movimentacoes: [
+            { dataHora: '2026-11-24 10:20', origem: 'Doca Recebimento', destino: 'Bancada Triagem 02', responsavel: 'lucas.gestor', observacao: 'Conferência inicial OK' }
+          ]
+        },
+        {
+          id: 'eq-2', loteId: '9f1a22c0-0001', codigoBarrasInterno: 'GC-9f1a-SER-002',
+          tipo: 'SERVIDOR', marca: 'HP', modelo: 'ProLiant DL380', anoFabricacao: 2019,
+          estadoFisico: 'USADO_MODERADO', pesoQuilogramas: 18.4, statusRastreamento: 'AGUARDANDO_TRIAGEM', version: 1,
+          movimentacoes: []
+        },
+        {
+          id: 'eq-3', loteId: '9f1a22c0-0001', codigoBarrasInterno: 'GC-9f1a-MON-003',
+          tipo: 'MONITOR', marca: 'LG', modelo: '24MK430H', anoFabricacao: 2020,
+          estadoFisico: 'DANIFICADO_LEVE', pesoQuilogramas: 3.1, statusRastreamento: 'PECAS_REAPROVEITADAS', version: 4,
+          movimentacoes: [
+            { dataHora: '2026-11-24 11:10', origem: 'Recebimento', destino: 'Triagem', responsavel: 'ana.operadora', observacao: 'Tela trincada' },
+            { dataHora: '2026-11-25 09:05', origem: 'Triagem', destino: 'Desmonte B', responsavel: 'lucas.gestor', observacao: 'Placa fonte recuperada' }
+          ]
+        }
+      ],
+      apiKeys: [
+        { id: 'ak-1', partnerName: 'EcoTech Reciclagem S/A', keyPrefix: 'gc_live_9f2a', scopes: ['read:traceability', 'read:analytics', 'read:reports'], rateLimit: 100, isActive: true, expiresAt: '2027-01-31' },
+        { id: 'ak-2', partnerName: 'Auditoria Externa ESG', keyPrefix: 'gc_live_41bc', scopes: ['read:analytics'], rateLimit: 60, isActive: false, expiresAt: null }
+      ],
+      reportJobs: [
+        { id: '8c12a4f0-119b-4a8e-a122-9f0a7712e101', reportType: 'PROFITABILITY', format: 'CSV', status: 'COMPLETED', createdAt: '2026-11-27 18:10', errorReason: null }
+      ]
+    };
+
+    // ======== HELPERS ========
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function fmtCnpj(c) {
+      return c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    }
+
+    function statusLoteBadge(s) {
+      const map = {
+        RECEBIDO: 'badge',
+        EM_TRIAGEM: 'badge badge-info',
+        TRIAGEM_CONCLUIDA: 'badge badge-violet',
+        ENCAMINHADO: 'badge badge-warning',
+        FINALIZADO: 'badge badge-emerald'
+      };
+      return `<span class="${map[s] || 'badge'}"><span class="dot"></span>${s}</span>`;
+    }
+
+    function statusEquipBadge(s) {
+      if (s === 'EM_TRIAGEM') return `<span class="badge badge-info"><span class="dot"></span>${s}</span>`;
+      if (s === 'AGUARDANDO_TRIAGEM') return `<span class="badge badge-warning"><span class="dot"></span>${s}</span>`;
+      if (s.includes('DESMONTE')) return `<span class="badge badge-violet"><span class="dot"></span>${s}</span>`;
+      if (s === 'PECAS_REAPROVEITADAS' || s === 'MATERIAL_RECICLAVEL') return `<span class="badge badge-emerald"><span class="dot"></span>${s}</span>`;
+      return `<span class="badge"><span class="dot"></span>${s}</span>`;
+    }
+
+    function estadoBadge(e) {
+      const n = ESTADO_HIERARQUIA[e];
+      const cls = n >= 5 ? 'badge-emerald' : n >= 3 ? 'badge-warning' : 'badge-danger';
+      return `<span class="badge ${cls}"><span class="dot"></span>${e} (${ESTADO_SAUDE[e]})</span>`;
+    }
+
+    function can(action) {
+      const p = state.papel;
+      if (action === 'dashboard' || action === 'analytics') return ['ADMINISTRADOR', 'GESTOR_ALMOXARIFADO', 'AUDITOR'].includes(p);
+      if (action === 'usuarios' || action === 'api-keys') return p === 'ADMINISTRADOR';
+      if (action === 'write-org') return ['ADMINISTRADOR', 'OPERADOR_CADASTRO'].includes(p);
+      if (action === 'write-lote') return ['ADMINISTRADOR', 'GESTOR_ALMOXARIFADO'].includes(p);
+      if (action === 'write-equip') return ['ADMINISTRADOR', 'OPERADOR_CADASTRO', 'GESTOR_ALMOXARIFADO'].includes(p);
+      return true;
+    }
+
+    function copyText(txt, label = 'Copiado para a área de transferência') {
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      showToast(`${label}: ${txt}`);
+    }
+
+    // ======== NAVEGAÇÃO & AUTH ========
+    function loginAs(papel) {
+      state.loggedIn = true;
+      state.papel = papel;
+      state.usuario = papel === 'ADMINISTRADOR' ? 'admin' : papel.toLowerCase();
+      document.getElementById('role-switcher').value = papel;
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-b2b').classList.add('hidden');
+      document.getElementById('view-internal').classList.remove('hidden');
+
+      const home = can('dashboard') ? 'dashboard' : 'lotes';
+      goInternal(home);
+      showToast(`Autenticado como ${papel} — Home adaptada para /app/${home}`);
+    }
+
+    function switchRoleDemo(papel) {
+      state.papel = papel;
+      state.usuario = papel === 'ADMINISTRADOR' ? 'admin' : papel.toLowerCase();
+      const current = state.internalRoute;
+      if (!can(current) && ['dashboard', 'analytics', 'usuarios', 'api-keys'].includes(current)) {
+        const fallback = can('dashboard') ? 'dashboard' : 'lotes';
+        showToast(`Papel ${papel} não possui acesso a ${current} (403). Redirecionado para /app/${fallback}.`);
+        goInternal(fallback);
+      } else {
+        renderInternalShell();
+      }
+    }
+
+    function logout() {
+      state.loggedIn = false;
+      document.getElementById('view-internal').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      showToast('Sessão encerrada e token JWT revogado (POST /auth/logout).');
+    }
+
+    function openB2BMode() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-internal').classList.add('hidden');
+      document.getElementById('view-b2b').classList.remove('hidden');
+      setB2BTab(state.b2bTab);
+    }
+
+    function returnFromB2B() {
+      document.getElementById('view-b2b').classList.add('hidden');
+      if (state.loggedIn) {
+        document.getElementById('view-internal').classList.remove('hidden');
+        renderInternalShell();
+      } else {
+        document.getElementById('view-login').classList.remove('hidden');
+      }
+    }
+
+    function goInternal(route, loteId = null) {
+      state.internalRoute = route;
+      state.selectedLoteId = loteId;
+      renderInternalShell();
+    }
+
+    function quickTrack() {
+      const val = document.getElementById('quick-barcode').value.trim();
+      if (!val) return;
+      const found = state.equipamentos.find(e => e.codigoBarrasInterno.toLowerCase() === val.toLowerCase() || e.id === val);
+      if (found) {
+        goInternal('equipamentos');
+        openMovimentarModal(found.id);
+      } else {
+        showToast(`404 Not Found: nenhum equipamento encontrado para "${val}"`);
+      }
+    }
+
+    function renderInternalShell() {
+      document.getElementById('sidebar-role-badge').textContent = state.papel;
+      document.getElementById('sidebar-username').textContent = state.usuario;
+
+      document.querySelectorAll('.nav-item[data-route]').forEach(btn => {
+        const r = btn.dataset.route;
+        const visible = (r === 'dashboard' || r === 'analytics') ? can(r) :
+                        (r === 'usuarios' || r === 'api-keys') ? can(r) : true;
+        btn.classList.toggle('hidden', !visible);
+        btn.classList.toggle('active', r === state.internalRoute || (r === 'lotes' && state.internalRoute === 'lote-detalhe'));
+      });
+
+      const titles = {
+        dashboard: 'Visão Geral',
+        organizacoes: 'Organizações & Contratos',
+        lotes: 'Lotes',
+        'lote-detalhe': 'Detalhe do Lote',
+        equipamentos: 'Equipamentos & Triagem',
+        analytics: 'Analytics Interno (Híbrido SDD)',
+        usuarios: 'Usuários',
+        'api-keys': 'Chaves de API B2B',
+        perfil: 'Meu Perfil & Senha'
+      };
+      document.getElementById('breadcrumb').textContent = titles[state.internalRoute] || 'Backoffice';
+
+      const c = document.getElementById('internal-content');
+      if (state.internalRoute === 'dashboard') c.innerHTML = renderDashboard();
+      else if (state.internalRoute === 'organizacoes') c.innerHTML = renderOrganizacoes();
+      else if (state.internalRoute === 'lotes') c.innerHTML = renderLotes();
+      else if (state.internalRoute === 'lote-detalhe') c.innerHTML = renderLoteDetalhe(state.selectedLoteId);
+      else if (state.internalRoute === 'equipamentos') c.innerHTML = renderEquipamentos();
+      else if (state.internalRoute === 'analytics') c.innerHTML = renderAnalyticsInternal();
+      else if (state.internalRoute === 'usuarios') c.innerHTML = renderUsuarios();
+      else if (state.internalRoute === 'api-keys') c.innerHTML = renderApiKeys();
+      else if (state.internalRoute === 'perfil') c.innerHTML = renderPerfil();
+    }
+
+    // ======== TELAS INTERNAS ========
+    function renderDashboard() {
+      const totalPeso = state.equipamentos.reduce((s, e) => s + e.pesoQuilogramas, 0).toFixed(2);
+      const porStatus = {};
+      state.equipamentos.forEach(e => { porStatus[e.statusRastreamento] = (porStatus[e.statusRastreamento] || 0) + 1; });
+      const rows = Object.entries(porStatus).map(([st, tot]) => `
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+          <div style="width:190px; font-size:12px;">${statusEquipBadge(st)}</div>
+          <div style="flex:1; height:8px; background:var(--bg-subtle); border-radius:999px; overflow:hidden;">
+            <div style="height:100%; width:${Math.round((tot / state.equipamentos.length) * 100)}%; background:var(--accent);"></div>
+          </div>
+          <div class="tabular" style="width:36px; text-align:right; font-weight:600;">${tot}</div>
+        </div>`).join('');
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Visão Geral Operacional</h1>
+            <p class="page-subtitle">Consolidação em tempo real de <span class="mono">GET /api/v1/internal/relatorios/status</span></p>
+          </div>
+          <button class="btn btn-secondary" onclick="goInternal('lotes')">Gerenciar Lotes →</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card card-pad"><div class="kpi-label">Total de Lotes</div><div class="kpi-value tabular">${state.lotes.length}</div><div class="kpi-hint">1 em triagem ativa</div></div>
+          <div class="card card-pad"><div class="kpi-label">Total de Equipamentos</div><div class="kpi-value tabular">${state.equipamentos.length}</div><div class="kpi-hint">Rastreados com código GC-</div></div>
+          <div class="card card-pad"><div class="kpi-label">Peso Total Processado</div><div class="kpi-value tabular">${totalPeso} kg</div><div class="kpi-hint">Somatório dos ativos em base</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card card-pad">
+            <div style="font-weight:600; font-size:14px; margin-bottom:14px;">Equipamentos por Status de Rastreamento</div>
+            ${rows}
+          </div>
+          <div class="card card-pad">
+            <div style="font-weight:600; font-size:14px; margin-bottom:10px;">Métricas por Organização</div>
+            <label class="field-label">Selecionar Organização (<span class="mono">/relatorios/organizacao/:id</span>)</label>
+            <select class="select" style="margin-bottom:14px;" onchange="document.getElementById('org-kpi-box').innerHTML = this.value==='org-1' ? '<strong>TechCorp Soluções:</strong> 3 equipamentos · 22.98 kg' : '<strong>Banco Horizonte S/A:</strong> 0 equipamentos · 0.00 kg'">
+              <option value="org-1">TechCorp Soluções Ltda (12.345.678/0001-95)</option>
+              <option value="org-2">Banco Horizonte S/A (98.765.432/0001-10)</option>
+            </select>
+            <div id="org-kpi-box" class="alert alert-emerald">
+              <span><strong>TechCorp Soluções:</strong> 3 equipamentos · 22.98 kg</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderOrganizacoes() {
+      const canWrite = can('write-org');
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Organizações &amp; Contratos</h1>
+            <p class="page-subtitle">Empresas geradoras de e-lixo e vigência contratual (${canWrite ? 'Leitura + Escrita' : 'Somente Leitura para ' + state.papel})</p>
+          </div>
+          ${canWrite ? `<button class="btn btn-primary" onclick="showToast('Modal Criar Organização (validação CNPJ módulo 11)')">+ Nova Organização</button>` : ''}
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Razão Social</th><th>CNPJ</th><th>Contrato Vigente</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${state.orgs.map(o => `
+                <tr>
+                  <td><div style="font-weight:500;">${o.razaoSocial}</div><div style="font-size:11.5px; color:var(--text-muted);">${o.email}</div></td>
+                  <td class="mono tabular">${fmtCnpj(o.cnpj)}</td>
+                  <td>${o.contratoVigente ? `<span class="badge badge-emerald">R$ ${o.contratoVigente.valorMensal}/mês · até ${o.contratoVigente.dataVencimento}</span>` : `<span class="badge">Sem contrato ativo</span>`}</td>
+                  <td>${o.ativo ? '<span class="badge badge-emerald"><span class="dot"></span>Ativa</span>' : '<span class="badge">Inativa</span>'}</td>
+                  <td><button class="btn btn-secondary btn-sm" onclick="openContratoModal('${o.id}')">Contrato</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function openContratoModal(orgId) {
+      const org = state.orgs.find(o => o.id === orgId);
+      const canWrite = can('write-org');
+      const c = org.contratoVigente;
+      openModal(`
+        <div class="modal-head"><strong>Contrato — ${org.razaoSocial}</strong><button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          ${c ? `
+            <div class="alert alert-emerald"><div><strong>Contrato Vigente Ativo</strong><br/>Vencimento: ${c.dataVencimento} · Valor: R$ ${c.valorMensal}/mês</div></div>
+            <div><label class="field-label">Cláusulas (${c.clausulas.length})</label>
+              <ul style="padding-left:18px; color:var(--text-secondary);">${c.clausulas.map(cl => `<li>${cl}</li>`).join('')}</ul>
+            </div>` : `<div class="alert alert-warning"><span>Nenhum contrato vigente vinculado a esta organização.</span></div>`}
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+          ${canWrite && c ? `<button class="btn btn-danger" onclick="orgCloseContract('${org.id}')">Encerrar Contrato</button>` : ''}
+          ${canWrite && !c ? `<button class="btn btn-primary" onclick="orgCreateContract('${org.id}')">Vincular Contrato</button>` : ''}
+        </div>`);
+    }
+
+    function orgCreateContract(orgId) {
+      const org = state.orgs.find(o => o.id === orgId);
+      org.contratoVigente = { valorMensal: 3500, dataVencimento: '2027-12-31', renovacaoAutomatica: true, clausulas: ['Coleta programada trimestral'] };
+      closeModal(); renderInternalShell(); showToast('Contrato criado (POST /organizacoes/:id/contrato -> 201)');
+    }
+    function orgCloseContract(orgId) {
+      const org = state.orgs.find(o => o.id === orgId);
+      org.contratoVigente = null;
+      closeModal(); renderInternalShell(); showToast('Contrato encerrado (DELETE /organizacoes/:id/contrato)');
+    }
+
+    function renderLotes() {
+      const canWrite = can('write-lote');
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Gestão de Lotes</h1>
+            <p class="page-subtitle">Máquina de estados linear (<span class="mono">RECEBIDO → EM_TRIAGEM → TRIAGEM_CONCLUIDA → ENCAMINHADO → FINALIZADO</span>)</p>
+          </div>
+          ${canWrite ? `<button class="btn btn-primary" onclick="createLoteDemo()">+ Novo Lote</button>` : ''}
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Nota Fiscal</th><th>Organização</th><th>Transportadora</th><th>Equipamentos</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${state.lotes.map(l => {
+                const count = state.equipamentos.filter(e => e.loteId === l.id).length;
+                return `
+                  <tr>
+                    <td class="mono tabular" style="font-weight:600;">${l.notaFiscal}</td>
+                    <td>${l.orgNome}</td>
+                    <td>${l.transportadora}</td>
+                    <td class="tabular">${count}</td>
+                    <td>${statusLoteBadge(l.statusProcessamento)}</td>
+                    <td><button class="btn btn-secondary btn-sm" onclick="goInternal('lote-detalhe','${l.id}')">Abrir Lote</button></td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function createLoteDemo() {
+      const nf = 'NF-2026-' + Math.floor(1000 + Math.random() * 8999);
+      state.lotes.unshift({
+        id: 'lote-' + Date.now(), organizacaoId: 'org-1', orgNome: 'TechCorp Soluções Ltda',
+        notaFiscal: nf, transportadora: 'LogReversa Sul', dataEntrada: new Date().toISOString(),
+        statusProcessamento: 'RECEBIDO', version: 1
+      });
+      renderInternalShell();
+      showToast(`Lote ${nf} criado com status RECEBIDO (201 Created).`);
+    }
+
+    function renderLoteDetalhe(loteId) {
+      const lote = state.lotes.find(l => l.id === loteId) || state.lotes[0];
+      const equips = state.equipamentos.filter(e => e.loteId === lote.id);
+      const ordem = ['RECEBIDO', 'EM_TRIAGEM', 'TRIAGEM_CONCLUIDA', 'ENCAMINHADO', 'FINALIZADO'];
+      const idx = ordem.indexOf(lote.statusProcessamento);
+      const next = LOTE_TRANSICOES[lote.statusProcessamento];
+      const aguardandoCount = equips.filter(e => e.statusRastreamento === 'AGUARDANDO_TRIAGEM').length;
+      const canWriteLote = can('write-lote');
+      const canWriteEquip = can('write-equip');
+      const loteAberto = ['RECEBIDO', 'EM_TRIAGEM'].includes(lote.statusProcessamento);
+
+      return `
+        <div class="page-header">
+          <div>
+            <button class="btn btn-ghost btn-sm" style="margin-bottom:6px; padding-left:0;" onclick="goInternal('lotes')">← Voltar para Lotes</button>
+            <h1 class="page-title">Lote <span class="mono">${lote.notaFiscal}</span></h1>
+            <p class="page-subtitle">${lote.orgNome} · Transportadora: ${lote.transportadora}</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${canWriteEquip && loteAberto ? `<button class="btn btn-secondary" onclick="addEquipToLoteDemo('${lote.id}')">+ Adicionar Equipamento</button>` : ''}
+            ${canWriteLote && next ? `<button class="btn btn-primary" onclick="advanceLoteStatus('${lote.id}')">Avançar para ${next}</button>` : ''}
+          </div>
+        </div>
+
+        <div class="card card-pad" style="margin-bottom:18px;">
+          <div style="font-size:12px; font-weight:600; color:var(--text-secondary);">Ciclo de Vida do Lote</div>
+          <div class="stepper">
+            ${ordem.map((st, i) => `<div class="step-pill ${i < idx ? 'done' : i === idx ? 'current' : ''}">${i < idx ? '✓ ' : ''}${st}</div>`).join('<span style="color:var(--text-muted);">→</span>')}
+          </div>
+          ${lote.statusProcessamento === 'RECEBIDO' ? `<div class="alert alert-info"><span><strong>Regra LoteRules:</strong> O primeiro equipamento cadastrado neste lote transita o status automaticamente de <span class="mono">RECEBIDO</span> para <span class="mono">EM_TRIAGEM</span> na mesma transação.</span></div>` : ''}
+          ${lote.statusProcessamento === 'EM_TRIAGEM' && aguardandoCount > 0 ? `<div class="alert alert-warning"><span><strong>Trava para TRIAGEM_CONCLUIDA:</strong> Há ${aguardandoCount} equipamento(s) ainda em <span class="mono">AGUARDANDO_TRIAGEM</span>. Movimente-os antes de concluir a triagem.</span></div>` : ''}
+        </div>
+
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Código de Barras</th><th>Equipamento</th><th>Estado Físico</th><th>Status Rastreamento</th><th>Versão</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${equips.length === 0 ? `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:28px;">Nenhum equipamento cadastrado neste lote.</td></tr>` : equips.map(e => `
+                <tr>
+                  <td><span class="barcode-chip" onclick="copyText('${e.codigoBarrasInterno}')">${e.codigoBarrasInterno}</span></td>
+                  <td><strong>${e.marca} ${e.modelo}</strong><div style="font-size:11.5px; color:var(--text-muted);">${e.tipo} · ${e.pesoQuilogramas} kg</div></td>
+                  <td>${estadoBadge(e.estadoFisico)}</td>
+                  <td>${statusEquipBadge(e.statusRastreamento)}</td>
+                  <td class="mono tabular">v${e.version}</td>
+                  <td>
+                    ${canWriteEquip ? `<button class="btn btn-secondary btn-sm" onclick="openMovimentarModal('${e.id}')">Movimentar</button>` : ''}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function addEquipToLoteDemo(loteId) {
+      const lote = state.lotes.find(l => l.id === loteId);
+      const pos = state.equipamentos.filter(e => e.loteId === loteId).length + 1;
+      const code = `GC-${lote.id.slice(0, 4)}-NOT-${String(pos).padStart(3, '0')}`;
+      state.equipamentos.unshift({
+        id: 'eq-' + Date.now(), loteId, codigoBarrasInterno: code,
+        tipo: 'NOTEBOOK', marca: 'Lenovo', modelo: 'ThinkPad T14', anoFabricacao: 2022,
+        estadoFisico: 'BOM_ESTADO', pesoQuilogramas: 1.52, statusRastreamento: 'AGUARDANDO_TRIAGEM', version: 1,
+        movimentacoes: []
+      });
+      if (lote.statusProcessamento === 'RECEBIDO') {
+        lote.statusProcessamento = 'EM_TRIAGEM';
+        showToast(`Equipamento ${code} criado e lote movido automaticamente para EM_TRIAGEM!`);
+      } else {
+        showToast(`Equipamento ${code} cadastrado!`);
+      }
+      renderInternalShell();
+    }
+
+    function advanceLoteStatus(loteId) {
+      const lote = state.lotes.find(l => l.id === loteId);
+      const next = LOTE_TRANSICOES[lote.statusProcessamento];
+      if (!next) return;
+      if (next === 'TRIAGEM_CONCLUIDA') {
+        const equips = state.equipamentos.filter(e => e.loteId === loteId);
+        if (equips.length === 0 || equips.some(e => e.statusRastreamento === 'AGUARDANDO_TRIAGEM')) {
+          showToast('400 Regra Violada: Lote exige >= 1 equipamento e nenhum em AGUARDANDO_TRIAGEM.');
+          return;
+        }
+      }
+      lote.statusProcessamento = next;
+      renderInternalShell();
+      showToast(`Status do lote atualizado para ${next}.`);
+    }
+
+    function renderEquipamentos() {
+      const canWrite = can('write-equip');
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Equipamentos &amp; Rastreamento</h1>
+            <p class="page-subtitle">Concorrência otimista (<span class="mono">version</span>), trava de desmonte e justificativa de rebaixamento 2+</p>
+          </div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Código de Barras</th><th>Equipamento</th><th>Estado Físico</th><th>Status</th><th>Versão</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${state.equipamentos.map(e => `
+                <tr>
+                  <td><span class="barcode-chip" onclick="copyText('${e.codigoBarrasInterno}')">${e.codigoBarrasInterno}</span></td>
+                  <td><strong>${e.marca} ${e.modelo}</strong><div style="font-size:11.5px; color:var(--text-muted);">${e.tipo} · ${e.anoFabricacao} · ${e.pesoQuilogramas} kg</div></td>
+                  <td>${estadoBadge(e.estadoFisico)}</td>
+                  <td>${statusEquipBadge(e.statusRastreamento)}</td>
+                  <td class="mono tabular">v${e.version}</td>
+                  <td style="display:flex; gap:6px;">
+                    ${canWrite ? `<button class="btn btn-secondary btn-sm" onclick="openMovimentarModal('${e.id}')">Movimentar</button>` : ''}
+                    ${canWrite ? `<button class="btn btn-secondary btn-sm" onclick="openEstadoModal('${e.id}')">Estado Físico</button>` : ''}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function openMovimentarModal(eqId) {
+      const eq = state.equipamentos.find(e => e.id === eqId);
+      const statuses = ['AGUARDANDO_TRIAGEM','EM_TRIAGEM','AGUARDANDO_DESMONTE','EM_DESMONTE','PECAS_REAPROVEITADAS','MATERIAL_RECICLAVEL','DESCARTE_SEGURO','BAIXA_DEFINITIVA'];
+      openModal(`
+        <div class="modal-head"><strong>Movimentar Equipamento</strong><button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-subtle); padding:10px 12px; border-radius:8px;">
+            <div><div class="mono" style="font-weight:600;">${eq.codigoBarrasInterno}</div><div style="font-size:11.5px; color:var(--text-secondary);">Atual: ${eq.statusRastreamento}</div></div>
+            <span class="badge mono">version: ${eq.version}</span>
+          </div>
+          <div id="mov-error-slot"></div>
+          <div>
+            <label class="field-label">Novo Status</label>
+            <select id="mov-status" class="select" onchange="checkDesmonteGuard('${eq.statusRastreamento}', this.value)">
+              ${statuses.map(s => `<option value="${s}" ${s === eq.statusRastreamento ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div id="desmonte-guard"></div>
+          <div class="grid-2">
+            <div><label class="field-label">Origem</label><input id="mov-origem" class="input" value="Bancada Triagem 02" /></div>
+            <div><label class="field-label">Destino</label><input id="mov-destino" class="input" value="Setor Desmonte A" /></div>
+          </div>
+          <div><label class="field-label">Responsável</label><input id="mov-resp" class="input" value="${state.usuario}" /></div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--danger); cursor:pointer;">
+            <input type="checkbox" id="sim-409" /> Simular conflito 409 Conflict (outro operador alterou antes)
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-primary" onclick="submitMovimentar('${eq.id}')">Confirmar Movimentação</button>
+        </div>`);
+    }
+
+    function checkDesmonteGuard(atual, novo) {
+      const slot = document.getElementById('desmonte-guard');
+      if ((novo === 'AGUARDANDO_DESMONTE' || novo === 'EM_DESMONTE') && atual !== 'EM_TRIAGEM') {
+        slot.innerHTML = `<div class="alert alert-warning"><span><strong>Trava de Desmonte:</strong> O backend exige que o equipamento esteja em <span class="mono">EM_TRIAGEM</span> antes de ir para <span class="mono">${novo}</span> (400 Regra Violada).</span></div>`;
+      } else {
+        slot.innerHTML = '';
+      }
+    }
+
+    function submitMovimentar(eqId) {
+      const eq = state.equipamentos.find(e => e.id === eqId);
+      const novo = document.getElementById('mov-status').value;
+      const sim409 = document.getElementById('sim-409').checked;
+      const errSlot = document.getElementById('mov-error-slot');
+
+      if (sim409) {
+        errSlot.innerHTML = `
+          <div class="alert alert-danger">
+            <div><strong>409 Conflict (Concorrência Otimista):</strong> Este equipamento foi alterado por outro operador (versão esperada v${eq.version}, atual no servidor v${eq.version + 1}).</div>
+            <button class="btn btn-secondary btn-sm" onclick="reloadVersionDemo('${eq.id}')">Recarregar versão</button>
+          </div>`;
+        return;
+      }
+      if ((novo === 'AGUARDANDO_DESMONTE' || novo === 'EM_DESMONTE') && eq.statusRastreamento !== 'EM_TRIAGEM') {
+        errSlot.innerHTML = `<div class="alert alert-danger"><span><strong>400 Regra Violada:</strong> O equipamento deve passar por <span class="mono">EM_TRIAGEM</span> antes de seguir para desmonte.</span></div>`;
+        return;
+      }
+      eq.statusRastreamento = novo;
+      eq.version += 1;
+      eq.movimentacoes.push({
+        dataHora: 'Agora', origem: document.getElementById('mov-origem').value,
+        destino: document.getElementById('mov-destino').value,
+        responsavel: document.getElementById('mov-resp').value, observacao: 'Movimentação via Backoffice'
+      });
+      closeModal(); renderInternalShell(); showToast(`Movimentado para ${novo} (nova versão v${eq.version}).`);
+    }
+
+    function reloadVersionDemo(eqId) {
+      const eq = state.equipamentos.find(e => e.id === eqId);
+      eq.version += 1;
+      openMovimentarModal(eq.id);
+      showToast(`Dados atualizados do servidor (v${eq.version}). Revise e confirme.`);
+    }
+
+    function openEstadoModal(eqId) {
+      const eq = state.equipamentos.find(e => e.id === eqId);
+      const estados = Object.keys(ESTADO_HIERARQUIA);
+      openModal(`
+        <div class="modal-head"><strong>Alterar Estado Físico</strong><button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <div>Estado atual: ${estadoBadge(eq.estadoFisico)} · <span class="mono">v${eq.version}</span></div>
+          <div>
+            <label class="field-label">Novo Estado Físico</label>
+            <select id="est-novo" class="select" onchange="checkRebaixamento('${eq.estadoFisico}', this.value)">
+              ${estados.map(s => `<option value="${s}" ${s === eq.estadoFisico ? 'selected' : ''}>${s} (Saúde ${ESTADO_SAUDE[s]})</option>`).join('')}
+            </select>
+          </div>
+          <div id="est-alert"></div>
+          <div>
+            <label class="field-label">Justificativa <span id="just-req-tag" class="hidden" style="color:var(--danger);">* Obrigatória (queda ≥ 2 níveis)</span></label>
+            <textarea id="est-just" class="textarea" placeholder="Descreva o motivo técnico..."></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-primary" onclick="submitEstado('${eq.id}')">Salvar Estado</button>
+        </div>`);
+    }
+
+    function checkRebaixamento(atual, novo) {
+      const diff = ESTADO_HIERARQUIA[atual] - ESTADO_HIERARQUIA[novo];
+      const req = diff >= 2;
+      document.getElementById('just-req-tag').classList.toggle('hidden', !req);
+      document.getElementById('est-alert').innerHTML = req
+        ? `<div class="alert alert-warning"><span><strong>Regra 2 (Rebaixamento ${diff} níveis):</strong> É obrigatória uma justificativa não vazia antes do envio.</span></div>`
+        : '';
+    }
+
+    function submitEstado(eqId) {
+      const eq = state.equipamentos.find(e => e.id === eqId);
+      const novo = document.getElementById('est-novo').value;
+      const just = document.getElementById('est-just').value.trim();
+      const diff = ESTADO_HIERARQUIA[eq.estadoFisico] - ESTADO_HIERARQUIA[novo];
+      if (diff >= 2 && !just) {
+        showToast('400 Regra Violada: informe a justificativa para rebaixamento de 2+ categorias.');
+        return;
+      }
+      eq.estadoFisico = novo;
+      eq.version += 1;
+      closeModal(); renderInternalShell(); showToast(`Estado atualizado para ${novo} (v${eq.version}).`);
+    }
+
+    function renderAnalyticsInternal() {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Analytics Interno (Híbrido Pragmático)</h1>
+            <p class="page-subtitle">Consome <span class="mono">/api/v1/internal/analytics/*</span> (SPEC-005) ou abre o Portal B2B com <span class="mono">x-api-key</span>.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openB2BMode(); setB2BTab('analytics')">Visualizar Gráficos no Portal B2B →</button>
+        </div>
+        <div class="alert alert-info" style="margin-bottom:16px;">
+          <span>No backend atual, os cálculos estatísticos (<span class="mono">simple-statistics</span> / OLS RUL) residem em <span class="mono">/api/v1/public/analytics/*</span>. A especificação completa para expor via JWT para Gestores/Auditores está documentada em <span class="mono">05-sdd-extensoes-backend.md</span>.</span>
+        </div>
+        ${renderAnalyticsShared()}`;
+    }
+
+    function renderUsuarios() {
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">Usuários Internos</h1><p class="page-subtitle">Exclusivo <span class="mono">ADMINISTRADOR</span> — proteção transacional contra remoção do último administrador.</p></div>
+          <button class="btn btn-primary" onclick="showToast('Modal Criar Usuário com validador de senha (8-72 bytes)')">+ Novo Usuário</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Usuário</th><th>Papel</th><th>Último Acesso</th><th>Ações</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">admin</td><td><span class="badge badge-dark">ADMINISTRADOR</span></td><td class="tabular">2026-11-28 19:40</td><td><button class="btn btn-secondary btn-sm" onclick="showToast('Protegido: não é possível remover ou rebaixar o único ADMINISTRADOR.')">Remover</button></td></tr>
+              <tr><td class="mono">lucas.gestor</td><td><span class="badge badge-info">GESTOR_ALMOXARIFADO</span></td><td class="tabular">2026-11-28 14:15</td><td><button class="btn btn-secondary btn-sm" onclick="showToast('Editar usuário (PUT /usuarios/:id)')">Editar</button></td></tr>
+              <tr><td class="mono">ana.operadora</td><td><span class="badge badge-emerald">OPERADOR_CADASTRO</span></td><td class="tabular">2026-11-27 17:02</td><td><button class="btn btn-secondary btn-sm" onclick="showToast('Editar usuário (PUT /usuarios/:id)')">Editar</button></td></tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderApiKeys() {
+      return `
+        <div class="page-header">
+          <div><h1 class="page-title">Chaves de API B2B</h1><p class="page-subtitle">Segredo exibido uma única vez na criação (persistência via <span class="mono">keyPrefix</span> + hash SHA-256).</p></div>
+          <button class="btn btn-primary" onclick="openCreateApiKeyModal()">+ Gerar Nova API Key</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Parceiro</th><th>Prefixo</th><th>Escopos</th><th>Rate Limit</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${state.apiKeys.map(k => `
+                <tr>
+                  <td style="font-weight:500;">${k.partnerName}</td>
+                  <td class="mono">${k.keyPrefix}...</td>
+                  <td>${k.scopes.map(s => `<span class="badge mono" style="margin-right:4px;">${s}</span>`).join('')}</td>
+                  <td class="tabular">${k.rateLimit} req/min</td>
+                  <td>${k.isActive ? '<span class="badge badge-emerald"><span class="dot"></span>Ativa</span>' : '<span class="badge badge-danger"><span class="dot"></span>Revogada</span>'}</td>
+                  <td>${k.isActive ? `<button class="btn btn-danger btn-sm" onclick="revokeApiKey('${k.id}')">Revogar</button>` : '<span style="color:var(--text-muted);">—</span>'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function openCreateApiKeyModal() {
+      openModal(`
+        <div class="modal-head"><strong>Gerar Nova API Key B2B</strong><button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <div><label class="field-label">Nome do Parceiro</label><input id="ak-name" class="input" value="Parceiro Logística Verde" /></div>
+          <div>
+            <label class="field-label">Escopos Granulares</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <label><input type="checkbox" value="read:traceability" checked /> <span class="mono">read:traceability</span></label>
+              <label><input type="checkbox" value="read:analytics" checked /> <span class="mono">read:analytics</span></label>
+              <label><input type="checkbox" value="read:reports" checked /> <span class="mono">read:reports</span></label>
+              <label><input type="checkbox" value="write:lots" /> <span class="mono">write:lots</span> (reservado)</label>
+            </div>
+          </div>
+          <div><label class="field-label">Rate Limit (req/min, 1..10000)</label><input id="ak-rate" type="number" class="input" value="120" /></div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-primary" onclick="submitCreateApiKey()">Gerar Chave</button>
+        </div>`);
+    }
+
+    function submitCreateApiKey() {
+      const name = document.getElementById('ak-name').value.trim() || 'Parceiro B2B';
+      const rate = Number(document.getElementById('ak-rate').value) || 100;
+      const scopes = Array.from(document.querySelectorAll('#modal-box input[type=checkbox]:checked')).map(c => c.value);
+      if (scopes.length === 0) { showToast('Selecione ao menos um escopo.'); return; }
+      const rawKey = 'gc_live_' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 14);
+      state.apiKeys.unshift({ id: 'ak-' + Date.now(), partnerName: name, keyPrefix: rawKey.slice(0, 12), scopes, rateLimit: rate, isActive: true });
+
+      openModal(`
+        <div class="modal-head"><strong>Chave Gerada — Copie Agora</strong></div>
+        <div class="modal-body">
+          <div class="alert alert-warning">
+            <span><strong>Exibida uma única vez:</strong> Por segurança (hash SHA-256), este segredo não poderá ser visualizado novamente após fechar este diálogo.</span>
+          </div>
+          <div>
+            <label class="field-label">Chave Secreta (<span class="mono">x-api-key</span>)</label>
+            <div style="display:flex; gap:8px;">
+              <input class="input mono" readonly value="${rawKey}" />
+              <button class="btn btn-secondary" onclick="copyText('${rawKey}', 'API Key copiada')">Copiar</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" onclick="state.b2bKey='${rawKey}'; document.getElementById('b2b-key-input').value='${rawKey}'; closeModal(); openB2BMode();">Testar no Portal B2B →</button>
+          <button class="btn btn-primary" onclick="closeModal(); renderInternalShell();">Concluir</button>
+        </div>`);
+    }
+
+    function revokeApiKey(id) {
+      const k = state.apiKeys.find(x => x.id === id);
+      k.isActive = false;
+      renderInternalShell();
+      showToast(`Chave ${k.keyPrefix}... revogada (401 nas próximas chamadas).`);
+    }
+
+    function renderPerfil() {
+      return `
+        <div class="page-header"><div><h1 class="page-title">Meu Perfil &amp; Alteração de Senha</h1><p class="page-subtitle">Rota universal <span class="mono">PATCH /api/v1/internal/usuarios/me/senha</span></p></div></div>
+        <div class="card card-pad" style="max-width:460px;">
+          <div style="margin-bottom:14px;">Usuário: <strong class="mono">${state.usuario}</strong> · ${state.papel}</div>
+          <div style="margin-bottom:12px;"><label class="field-label">Senha Atual</label><input type="password" class="input" /></div>
+          <div style="margin-bottom:12px;"><label class="field-label">Nova Senha (mín. 8 chars, A-Z, a-z, 0-9, símbolo, ≤ 72 bytes)</label><input type="password" class="input" /></div>
+          <button class="btn btn-primary" onclick="showToast('Senha alterada com sucesso (tokens anteriores invalidados).')">Atualizar Senha</button>
+        </div>`;
+    }
+
+    // ======== PORTAL B2B & ANALYTICS ========
+    function connectB2BKey() {
+      state.b2bKey = document.getElementById('b2b-key-input').value.trim();
+      showToast('Chave x-api-key conectada à sessão do Portal B2B.');
+    }
+
+    function setB2BTab(tab) {
+      state.b2bTab = tab;
+      ['trace', 'analytics', 'reports'].forEach(t => {
+        document.getElementById('tab-b2b-' + t).classList.toggle('active', t === tab);
+      });
+      const el = document.getElementById('b2b-content');
+      if (tab === 'trace') el.innerHTML = renderB2BTrace();
+      else if (tab === 'analytics') el.innerHTML = renderAnalyticsShared();
+      else el.innerHTML = renderB2BReports();
+    }
+
+    function renderB2BTrace() {
+      const eq = state.equipamentos[2];
+      return `
+        <div class="card card-pad" style="margin-bottom:16px;">
+          <label class="field-label">Consultar Rastreabilidade (<span class="mono">GET /api/v1/public/rastreabilidade/:codigoBarras</span>)</label>
+          <div style="display:flex; gap:8px; max-width:520px;">
+            <input id="b2b-trace-input" class="input mono" value="${eq.codigoBarrasInterno}" />
+            <button class="btn btn-primary" onclick="showToast('Rastreabilidade carregada com escopo read:traceability')">Consultar</button>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <div>
+              <span class="barcode-chip" onclick="copyText('${eq.codigoBarrasInterno}')">${eq.codigoBarrasInterno}</span>
+              <h2 style="font-size:17px; margin-top:8px;">${eq.marca} ${eq.modelo} (${eq.tipo})</h2>
+              <div style="color:var(--text-secondary);">Ano ${eq.anoFabricacao} · Peso ${eq.pesoQuilogramas} kg</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-start;">${estadoBadge(eq.estadoFisico)} ${statusEquipBadge(eq.statusRastreamento)}</div>
+          </div>
+          <div style="font-weight:600; margin-bottom:10px;">Histórico de Movimentações</div>
+          ${eq.movimentacoes.map(m => `
+            <div style="padding:10px 12px; border-left:2px solid var(--accent); background:var(--bg-canvas); margin-bottom:8px;">
+              <div style="font-weight:500;">${m.origem} → ${m.destino}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">${m.dataHora} · Responsável: <span class="mono">${m.responsavel}</span> · ${m.observacao}</div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function renderAnalyticsShared() {
+      return `
+        <div class="kpi-grid">
+          <div class="card card-pad"><div class="kpi-label">Tempo Médio de Triagem</div><div class="kpi-value tabular">14.2 h</div><div class="kpi-hint">Mediana: 11.5 h · Desvio: 4.8 h</div></div>
+          <div class="card card-pad"><div class="kpi-label">Valor Total Estimado</div><div class="kpi-value tabular" style="color:var(--accent-hover);">R$ 18.420</div><div class="kpi-hint">Valor médio/equipamento: R$ 418,60</div></div>
+          <div class="card card-pad"><div class="kpi-label">RUL Estimado (Notebook Dell)</div><div class="kpi-value tabular">312 dias</div><div class="kpi-hint">Fim previsto: 2027-10-06 (Saúde ≤ 10)</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card card-pad">
+            <div style="font-weight:600; margin-bottom:12px;">Eficiência — Gargalos por Período (YYYY-MM)</div>
+            ${[['2026-11', 16.4, 82], ['2026-10', 12.8, 64], ['2026-09', 9.5, 48]].map(([p, h, w]) => `
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <span class="mono" style="width:72px;">${p}</span>
+                <div style="flex:1; height:10px; background:var(--bg-subtle); border-radius:999px; overflow:hidden;">
+                  <div style="height:100%; width:${w}%; background:${h > 15 ? 'var(--warning)' : 'var(--accent)'};"></div>
+                </div>
+                <span class="tabular" style="width:52px; text-align:right; font-weight:500;">${h} h</span>
+              </div>`).join('')}
+          </div>
+
+          <div class="card card-pad">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong>Predição RUL — Regressão Linear OLS</strong>
+              <button class="btn btn-secondary btn-sm" onclick="state.simulateRulError=!state.simulateRulError; setB2BTab('analytics')">
+                ${state.simulateRulError ? 'Ver gráfico OLS' : 'Simular erro 400'}
+              </button>
+            </div>
+            ${state.simulateRulError ? `
+              <div class="alert alert-warning">
+                <span><strong>400 Amostra Insuficiente:</strong> Regressão OLS exige ao menos 2 pontos com variação temporal e coeficiente angular negativo (<span class="mono">slope &lt; 0</span>).</span>
+              </div>` : `
+              <svg viewBox="0 0 360 140" style="width:100%; height:145px; background:#fcfcfd; border:1px solid var(--border); border-radius:8px;">
+                <line x1="28" y1="115" x2="345" y2="115" stroke="#dc2626" stroke-dasharray="4 4" stroke-width="1.5" />
+                <text x="215" y="110" font-size="9.5" fill="#dc2626">Limiar Inservível (saúde = 10)</text>
+                <line x1="35" y1="22" x2="310" y2="115" stroke="#059669" stroke-width="2.5" />
+                <circle cx="85" cy="39" r="3.5" fill="#09090b" />
+                <circle cx="150" cy="61" r="3.5" fill="#09090b" />
+                <circle cx="210" cy="81" r="3.5" fill="#09090b" />
+                <circle cx="310" cy="115" r="4.5" fill="#dc2626" />
+                <text x="35" y="132" font-size="9" fill="#71717a">Idade (dias)</text>
+                <text x="255" y="132" font-size="9" fill="#047857" font-weight="600">Fim: +312 dias</text>
+              </svg>`}
+          </div>
+        </div>`;
+    }
+
+    function renderB2BReports() {
+      return `
+        <div class="card card-pad" style="margin-bottom:16px;">
+          <div style="font-weight:600; margin-bottom:12px;">Solicitar Exportação Assíncrona (<span class="mono">POST /api/v1/public/reports -> 202</span>)</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <div style="min-width:190px;">
+              <label class="field-label">Tipo de Relatório</label>
+              <select id="rep-type" class="select">
+                <option value="EFFICIENCY">EFFICIENCY</option>
+                <option value="PROFITABILITY">PROFITABILITY</option>
+                <option value="RUL">RUL</option>
+                <option value="TRACEABILITY">TRACEABILITY</option>
+              </select>
+            </div>
+            <div style="min-width:120px;">
+              <label class="field-label">Formato</label>
+              <select id="rep-format" class="select">
+                <option value="CSV">CSV</option>
+                <option value="JSON">JSON</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="enqueueReportDemo()">Enfileirar no BullMQ</button>
+          </div>
+        </div>
+
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Job ID</th><th>Tipo</th><th>Formato</th><th>Status (Polling 3s)</th><th>Ação</th></tr></thead>
+            <tbody>
+              ${state.reportJobs.map(j => {
+                const stBadge = j.status === 'COMPLETED' ? 'badge-emerald' : j.status === 'PROCESSING' ? 'badge-info' : j.status === 'FAILED' ? 'badge-danger' : 'badge-warning';
+                return `
+                  <tr>
+                    <td class="mono">${j.id}</td>
+                    <td class="mono">${j.reportType}</td>
+                    <td><span class="badge">${j.format}</span></td>
+                    <td><span class="badge ${stBadge}"><span class="dot"></span>${j.status}</span></td>
+                    <td>
+                      ${j.status === 'COMPLETED' ? `<button class="btn btn-primary btn-sm" onclick="downloadReportDemo('${j.id}')">Baixar ${j.format}</button>` : '<span style="color:var(--text-muted);">Aguardando worker...</span>'}
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function enqueueReportDemo() {
+      const reportType = document.getElementById('rep-type').value;
+      const format = document.getElementById('rep-format').value;
+      const id = 'job-' + Math.random().toString(16).slice(2, 10) + '-4a8e';
+      const job = { id, reportType, format, status: 'PENDING', createdAt: 'Agora', errorReason: null };
+      state.reportJobs.unshift(job);
+      setB2BTab('reports');
+      showToast(`202 Accepted: Job ${id} enfileirado (polling ativo).`);
+
+      setTimeout(() => { job.status = 'PROCESSING'; if (state.b2bTab === 'reports') setB2BTab('reports'); }, 1000);
+      setTimeout(() => { job.status = 'COMPLETED'; if (state.b2bTab === 'reports') setB2BTab('reports'); showToast(`Job ${id} COMPLETED! Download liberado.`); }, 2400);
+    }
+
+    function downloadReportDemo(id) {
+      const job = state.reportJobs.find(j => j.id === id);
+      const content = job.format === 'CSV'
+        ? 'marca,modelo,quantidade,valorTotalEstimado\nDell,Latitude 5420,4,5240.00\n'
+        : JSON.stringify({ jobId: job.id, reportType: job.reportType, totalAnalisado: 4 }, null, 2);
+      const blob = new Blob([content], { type: job.format === 'CSV' ? 'text/csv;charset=utf-8' : 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `report-${job.reportType.toLowerCase()}-${job.id}.${job.format.toLowerCase()}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Download iniciado via Blob (${a.download}).`);
+    }
+
+    // ======== MODAL INFRA ========
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
